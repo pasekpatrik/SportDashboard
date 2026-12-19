@@ -1,0 +1,16 @@
+{
+  "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/contracts/TipRegistry.sol": {
+    "jobHash": "solc-0_8_28-2cdd31702b31b3d1e0598dfbcb558123a5e842e6",
+    "isolated": false,
+    "compilerType": "solc",
+    "artifactPaths": [
+      "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/artifacts/contracts/TipRegistry.sol/TipRegistry.json"
+    ],
+    "buildInfoPath": "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/artifacts/build-info/solc-0_8_28-2cdd31702b31b3d1e0598dfbcb558123a5e842e6.json",
+    "buildInfoOutputPath": "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/artifacts/build-info/solc-0_8_28-2cdd31702b31b3d1e0598dfbcb558123a5e842e6.output.json",
+    "typeFilePath": "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/artifacts/contracts/TipRegistry.sol/artifacts.d.ts",
+    "wasm": false,
+    "artifactsDirectory": "/home/patrik/Dokumenty/Projekty/SportDashBoard/contracts/artifacts",
+    "emitsTypeDeclarations": true
+  }
+}

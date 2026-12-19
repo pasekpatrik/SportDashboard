@@ -1,0 +1,42 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-2cdd31702b31b3d1e0598dfbcb558123a5e842e6",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "userSourceNameMap": {
+    "contracts/TipRegistry.sol": "project/contracts/TipRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/TipRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.28;\n\ncontract TipRegistry {\n    struct TipRecord {\n        bytes32 tipHash;\n        string matchName;\n        string pick;\n        uint256 probability;\n        uint64 publishedAt;\n        address publisher;\n    }\n\n    bytes32[] private tipIds;\n    mapping(bytes32 => TipRecord) private tips;\n\n    event TipPublished(\n        bytes32 indexed tipId,\n        bytes32 indexed tipHash,\n        address indexed publisher,\n        string matchName,\n        string pick,\n        uint256 probability\n    );\n\n    function publishTip(\n        bytes32 tipId,\n        bytes32 tipHash,\n        string calldata matchName,\n        string calldata pick,\n        uint256 probability\n    ) external {\n        require(tips[tipId].publishedAt == 0, \"Tip already published\");\n        require(probability <= 100, \"Invalid probability\");\n\n        tips[tipId] = TipRecord({\n            tipHash: tipHash,\n            matchName: matchName,\n            pick: pick,\n            probability: probability,\n            publishedAt: uint64(block.timestamp),\n            publisher: msg.sender\n        });\n        tipIds.push(tipId);\n\n        emit TipPublished(tipId, tipHash, msg.sender, matchName, pick, probability);\n    }\n\n    function getTip(bytes32 tipId) external view returns (TipRecord memory) {\n        return tips[tipId];\n    }\n\n    function getTipCount() external view returns (uint256) {\n        return tipIds.length;\n    }\n\n    function getTipId(uint256 index) external view returns (bytes32) {\n        return tipIds[index];\n    }\n}\n"
+      }
+    }
+  }
+}
