@@ -129,7 +129,7 @@ export function Home() {
 
       {showForm && (
         <Card>
-          <CardHeader><CardTitle className="text-lg">Nová sázka</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Nová sázka lets go</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={addBet} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
