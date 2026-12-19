@@ -75,7 +75,3 @@ Výstup je ve složce `dist/` — připraveno k nasazení na Netlify.
 2. **Supabase** — Vytvořit projekt, nastavit tabulky (tipy, uživatelé, tipsteři), připojit Auth.
 3. **Blockchain** — Solidity kontrakt pro nezměnitelný záznam tipů (tipsteři podepíší tip před zápasem na blockchainu).
 4. **Reálná data** — Napojit na football-data.org API pomocí tvých existujících funkcí.
-
-## Upozornění
-
-Všechny tipy a odhady jsou orientační, generovány AI nebo pocházejí z mock dat. Nejsou zárukou výsledku ani doporučením výše vkladu. Hazardní hry mohou být návykové. Hrajte zodpovědně.
