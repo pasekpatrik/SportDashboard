@@ -3,3 +3,6 @@
 [build]
   command = "yarn next:build"
   publish = "packages/nextjs/.next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
