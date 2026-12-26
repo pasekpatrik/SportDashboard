@@ -1,146 +1,144 @@
 "use client";
 
-import { useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/contexts/AuthContext";
-import { MOCK_MATCHES, MOCK_TIPS } from "@/data/mock";
 import { getTipHash, getTipId } from "@/services/blockchain";
 import { useAccount } from "wagmi";
 import { useScaffoldReadContract, useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
 
+const resultLabels = ["Čeká", "Výhra", "Prohra", "Zrušeno", "Vráceno"];
+
 export function Tips() {
   const auth = useAuth();
   const router = useRouter();
-  const { isConnected } = useAccount();
-  const [filter, setFilter] = useState<"all" | "success" | "warning" | "danger">("all");
-  const [publishingId, setPublishingId] = useState("");
-  const [blockchainMessage, setBlockchainMessage] = useState("");
+  const { address, isConnected } = useAccount();
+  const [publishing, setPublishing] = useState(false);
+  const [message, setMessage] = useState("");
+  const [draft, setDraft] = useState({
+    match: "",
+    tip: "",
+    probability: "50",
+    odds: "2.00",
+    matchAt: "",
+  });
   const { data: tipCount, error: tipCountError } = useScaffoldReadContract({
     contractName: "TipRegistry",
     functionName: "getTipCount",
   });
   const { writeContractAsync } = useScaffoldWriteContract({ contractName: "TipRegistry" });
 
-  const publishOnChain = async (tipId: string) => {
+  const publishTip = async (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage("");
+
     if (!auth.user) {
-      setBlockchainMessage("Pro publikování tipu se nejprve přihlaste.");
       router.push("/auth");
       return;
     }
+    if (!isConnected || !address) {
+      setMessage("Pro publikování připojte peněženku.");
+      return;
+    }
 
-    const tip = MOCK_TIPS.find(item => item.id === tipId);
-    if (!tip) return;
-    const match = getMatchName(tip.matchId);
-    setPublishingId(tipId);
-    setBlockchainMessage("");
+    const probability = Number(draft.probability);
+    const odds = Number(draft.odds);
+    const matchAt = Math.floor(new Date(draft.matchAt).getTime() / 1000);
+    if (!draft.match || !draft.tip || probability < 0 || probability > 100 || odds < 1 || !matchAt) {
+      setMessage("Zadejte platný zápas, tip, pravděpodobnost, kurz a čas.");
+      return;
+    }
+
+    setPublishing(true);
     try {
-      const tipHash = getTipHash(tipId, match, tip.pick, tip.probability);
+      const sourceId = crypto.randomUUID();
+      const tipId = getTipId(sourceId);
+      const oddsBps = Math.round(odds * 100);
+      const tipHash = getTipHash(sourceId, draft.match, draft.tip, probability, oddsBps, matchAt);
       const transactionHash = await writeContractAsync({
         functionName: "publishTip",
-        args: [getTipId(tipId), tipHash, match, tip.pick, BigInt(tip.probability)],
+        args: [tipId, tipHash, draft.match, draft.tip, BigInt(probability), BigInt(oddsBps), BigInt(matchAt)],
       });
       if (!transactionHash) throw new Error("Transakci se nepodařilo odeslat.");
-      setBlockchainMessage(`Tip uložen na chainu: ${transactionHash.slice(0, 18)}...`);
+      setMessage(`Tip uložen on-chain: ${transactionHash.slice(0, 18)}...`);
+      setDraft({ match: "", tip: "", probability: "50", odds: "2.00", matchAt: "" });
     } catch (error) {
-      setBlockchainMessage(error instanceof Error ? error.message : "Uložení tipu se nezdařilo.");
+      setMessage(error instanceof Error ? error.message : "Tip se nepodařilo publikovat.");
     } finally {
-      setPublishingId("");
+      setPublishing(false);
     }
-  };
-
-  const filteredTips =
-    filter === "all"
-      ? MOCK_TIPS
-      : MOCK_TIPS.filter(t => {
-          if (t.probability >= 70) return filter === "success";
-          if (t.probability >= 50) return filter === "warning";
-          return filter === "danger";
-        });
-
-  const getMatchName = (matchId: string) => {
-    const match = MOCK_MATCHES.find(m => m.id === matchId);
-    return match ? `${match.homeTeam} vs ${match.awayTeam}` : "Neznámý zápas";
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Denní tipy AI</h1>
-          <p className="text-muted-foreground">AI generované tipy s odhadem pravděpodobnosti</p>
-        </div>
-        <div className="flex gap-2">
-          {(["all", "success", "warning", "danger"] as const).map(f => {
-            const labels: Record<string, string> = {
-              all: "Vše",
-              success: "Vysoká",
-              warning: "Střední",
-              danger: "Nízká",
-            };
-            return (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {labels[f]}
-              </button>
-            );
-          })}
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold">Veřejné tipy</h1>
+        <p className="text-muted-foreground">Tipy publikované a ověřitelné v blockchainu</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Tipy ({filteredTips.length})</CardTitle>
+          <CardTitle className="text-lg">Publikovat tip</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Zápas</TableHead>
-                  <TableHead className="text-center">Trh</TableHead>
-                  <TableHead className="text-center">Výběr</TableHead>
-                  <TableHead className="text-center">Pravděpodobnost</TableHead>
-                  <TableHead className="text-center">Jistota</TableHead>
-                  <TableHead className="text-right">Analýza</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredTips.map(tip => (
-                  <TableRow key={tip.id}>
-                    <TableCell className="font-medium text-sm">{getMatchName(tip.matchId)}</TableCell>
-                    <TableCell className="text-center text-sm">{tip.market}</TableCell>
-                    <TableCell className="text-center text-sm font-medium">{tip.pick}</TableCell>
-                    <TableCell className="text-center text-sm">
-                      <Badge variant={tip.probability >= 70 ? "success" : tip.probability >= 50 ? "warning" : "danger"}>
-                        {tip.probability}%
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center text-sm">
-                      {tip.confidence === "střední" ? "Střední" : "Nízká"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <button
-                        type="button"
-                        onClick={() => publishOnChain(tip.id)}
-                        disabled={publishingId === tip.id}
-                        className="text-xs text-primary hover:underline disabled:opacity-50"
-                      >
-                        {publishingId === tip.id ? "Ukládám..." : "Publikovat on-chain"}
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <form onSubmit={publishTip} className="grid gap-3 md:grid-cols-2">
+            <input
+              value={draft.match}
+              onChange={event => setDraft(current => ({ ...current, match: event.target.value }))}
+              placeholder="Zápas"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              required
+            />
+            <textarea
+              value={draft.tip}
+              onChange={event => setDraft(current => ({ ...current, tip: event.target.value }))}
+              placeholder="Tip"
+              className="min-h-24 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
+              required
+            />
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={draft.probability}
+              onChange={event => setDraft(current => ({ ...current, probability: event.target.value }))}
+              placeholder="Pravděpodobnost %"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              required
+            />
+            <input
+              type="number"
+              min="1"
+              step="0.01"
+              value={draft.odds}
+              onChange={event => setDraft(current => ({ ...current, odds: event.target.value }))}
+              placeholder="Kurz"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              required
+            />
+            <input
+              type="datetime-local"
+              value={draft.matchAt}
+              onChange={event => setDraft(current => ({ ...current, matchAt: event.target.value }))}
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              required
+            />
+            <button
+              type="submit"
+              disabled={publishing}
+              className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            >
+              {publishing ? "Publikování..." : "Publikovat on-chain"}
+            </button>
+          </form>
+          {!isConnected && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Pro podpis transakce připojte peněženku pomocí tlačítka v horní nabídce.
+            </p>
+          )}
+          {message && <div className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-sm">{message}</div>}
         </CardContent>
       </Card>
 
@@ -149,14 +147,6 @@ export function Tips() {
           <CardTitle>Tipy uložené na blockchainu</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="text-sm text-muted-foreground">
-            {isConnected
-              ? "Peněženka je připojena. Tipy se zapisují do zvolené sítě."
-              : "Pro publikování připojte peněženku pomocí tlačítka v horní nabídce."}
-          </div>
-          {blockchainMessage && (
-            <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">{blockchainMessage}</div>
-          )}
           {tipCountError && (
             <p className="text-sm text-destructive">Tipy z blockchainu se nepodařilo načíst: {tipCountError.message}</p>
           )}
@@ -166,26 +156,19 @@ export function Tips() {
             <p className="text-sm text-muted-foreground">Zatím nebyl na blockchain uložen žádný tip.</p>
           ) : (
             Array.from({ length: Number(tipCount) }, (_, index) => (
-              <PublishedTip key={index} index={tipCount - BigInt(index) - 1n} />
+              <PublishedTip key={index} index={tipCount - BigInt(index) - 1n} address={address} />
             ))
           )}
         </CardContent>
       </Card>
-
-      <div className="rounded-xl border border-border p-6 text-sm text-muted-foreground">
-        <p className="mb-2">
-          <strong>Důležité upozornění:</strong>
-        </p>
-        <p>
-          Veškeré tipy jsou generovány umělou inteligencí na základě dostupných statistických dat. Nejsou to garance
-          výhry ani doporučení výše vkladu. Hazardní hry mohou být návykové. Hrajte zodpovědně.
-        </p>
-      </div>
     </div>
   );
 }
 
-function PublishedTip({ index }: { index: bigint }) {
+function PublishedTip({ index, address }: { index: bigint; address?: string }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const { writeContractAsync } = useScaffoldWriteContract({ contractName: "TipRegistry" });
   const { data: tipId, error: tipIdError } = useScaffoldReadContract({
     contractName: "TipRegistry",
     functionName: "getTipId",
@@ -198,11 +181,28 @@ function PublishedTip({ index }: { index: bigint }) {
     query: { enabled: Boolean(tipId) },
   });
 
-  const errorMessage = tipIdError?.message ?? tipError?.message;
+  const finalize = async (result: number) => {
+    if (!tipId) return;
+    setSaving(true);
+    setError("");
+    try {
+      await writeContractAsync({ functionName: "updateTipResult", args: [tipId, result] });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Výsledek se nepodařilo uložit.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const errorMessage = tipIdError?.message ?? tipError?.message ?? error;
   if (errorMessage) {
     return <p className="text-sm text-destructive">Záznam tipu se nepodařilo načíst: {errorMessage}</p>;
   }
   if (!tipId || !tip) return <p className="text-sm text-muted-foreground">Načítání tipu…</p>;
+
+  const isPublisher = address?.toLowerCase() === tip.publisher.toLowerCase();
+  const result = Number(tip.result);
+  const matchAt = new Date(Number(tip.matchAt) * 1000);
 
   return (
     <div className="rounded-lg border border-border p-4">
@@ -210,13 +210,36 @@ function PublishedTip({ index }: { index: bigint }) {
         <div>
           <div className="font-medium">{tip.matchName}</div>
           <div className="text-sm text-muted-foreground">
-            {tip.pick} · {tip.probability.toString()}%
+            {tip.tip} · {tip.probability.toString()}% · kurz {(Number(tip.oddsBps) / 100).toFixed(2)} ·{" "}
+            {matchAt.toLocaleString("cs-CZ")}
           </div>
         </div>
-        <Badge variant="success">On-chain</Badge>
+        <Badge variant={result === 1 ? "success" : result === 2 ? "destructive" : "outline"}>
+          {resultLabels[result] ?? "Neznámý stav"}
+        </Badge>
       </div>
       <div className="mt-3 break-all text-xs text-muted-foreground">Hash: {tip.tipHash}</div>
       <div className="mt-1 break-all text-xs text-muted-foreground">Vydavatel: {tip.publisher}</div>
+      {isPublisher && result === 0 && (
+        <div className="mt-3 flex gap-2">
+          {[
+            [1, "Výhra"],
+            [2, "Prohra"],
+            [3, "Zrušeno"],
+            [4, "Vráceno"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              disabled={saving}
+              onClick={() => finalize(Number(value))}
+              className="h-8 rounded-md border border-input px-3 text-xs hover:bg-muted"
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

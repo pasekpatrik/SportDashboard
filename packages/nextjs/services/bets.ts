@@ -24,8 +24,6 @@ function mapBet(row: BetRow): Bet {
     owner: row.owner ?? "Můj profil",
     date: row.date ?? "",
     match: row.match ?? "",
-    stake: Number(row.deposit),
-    odds: Number(row.odd),
     status: row.status ?? "pending",
   };
 }
@@ -100,8 +98,6 @@ export async function addMyBet(bet: Bet): Promise<Bet> {
     status: bet.status,
     match: bet.match,
     date: bet.date,
-    deposit: bet.stake,
-    odd: bet.odds,
   };
 
   const { data, error } = await supabase.from("bets").insert(payload).select("*").single();
@@ -114,5 +110,14 @@ export async function updateMyBetStatus(id: string, status: Bet["status"]): Prom
   const supabase = getSupabase();
   const { error } = await supabase.from("bets").update({ status }).eq("id", id);
 
+  if (error) throw error;
+}
+
+export async function deleteMyBet(id: string): Promise<void> {
+  const supabase = getSupabase();
+  const userId = await getMyUserId();
+  if (!userId) throw new Error("Profil nebyl nalezen nebo není dostupný.");
+
+  const { error } = await supabase.from("bets").delete().eq("id", id).eq("id_user", userId);
   if (error) throw error;
 }

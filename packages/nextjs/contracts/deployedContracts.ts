@@ -39,7 +39,7 @@ const deployedContracts = {
             {
               indexed: false,
               internalType: "string",
-              name: "pick",
+              name: "tip",
               type: "string",
             },
             {
@@ -48,8 +48,45 @@ const deployedContracts = {
               name: "probability",
               type: "uint256",
             },
+            {
+              indexed: false,
+              internalType: "uint256",
+              name: "oddsBps",
+              type: "uint256",
+            },
+            {
+              indexed: false,
+              internalType: "uint64",
+              name: "matchAt",
+              type: "uint64",
+            },
           ],
           name: "TipPublished",
+          type: "event",
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              indexed: true,
+              internalType: "address",
+              name: "publisher",
+              type: "address",
+            },
+            {
+              indexed: false,
+              internalType: "enum TipRegistry.TipResult",
+              name: "result",
+              type: "uint8",
+            },
+          ],
+          name: "TipResultUpdated",
           type: "event",
         },
         {
@@ -76,13 +113,23 @@ const deployedContracts = {
                 },
                 {
                   internalType: "string",
-                  name: "pick",
+                  name: "tip",
                   type: "string",
                 },
                 {
                   internalType: "uint256",
                   name: "probability",
                   type: "uint256",
+                },
+                {
+                  internalType: "uint256",
+                  name: "oddsBps",
+                  type: "uint256",
+                },
+                {
+                  internalType: "uint64",
+                  name: "matchAt",
+                  type: "uint64",
                 },
                 {
                   internalType: "uint64",
@@ -93,6 +140,11 @@ const deployedContracts = {
                   internalType: "address",
                   name: "publisher",
                   type: "address",
+                },
+                {
+                  internalType: "enum TipRegistry.TipResult",
+                  name: "result",
+                  type: "uint8",
                 },
               ],
               internalType: "struct TipRegistry.TipRecord",
@@ -154,7 +206,7 @@ const deployedContracts = {
             },
             {
               internalType: "string",
-              name: "pick",
+              name: "tip",
               type: "string",
             },
             {
@@ -162,8 +214,36 @@ const deployedContracts = {
               name: "probability",
               type: "uint256",
             },
+            {
+              internalType: "uint256",
+              name: "oddsBps",
+              type: "uint256",
+            },
+            {
+              internalType: "uint64",
+              name: "matchAt",
+              type: "uint64",
+            },
           ],
           name: "publishTip",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [
+            {
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              internalType: "enum TipRegistry.TipResult",
+              name: "result",
+              type: "uint8",
+            },
+          ],
+          name: "updateTipResult",
           outputs: [],
           stateMutability: "nonpayable",
           type: "function",

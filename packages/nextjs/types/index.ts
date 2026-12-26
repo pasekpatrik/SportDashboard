@@ -16,7 +16,7 @@ export interface Tip {
   id: string;
   matchId: string;
   market: string;
-  pick: string;
+  tip: string;
   probability: number;
   confidence: "nízká" | "střední";
   reason: string;
@@ -53,7 +53,5 @@ export interface Bet {
   owner: string;
   date: string;
   match: string;
-  stake: number;
-  odds: number;
-  status: "won" | "lost" | "pending";
+  status: "won" | "lost" | "pending" | "void" | "refunded";
 }

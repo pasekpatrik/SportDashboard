@@ -17,22 +17,22 @@ export type Database = {
           created_at: string | null;
           id_user: number;
           owner: string | null;
-          status: "pending" | "won" | "lost" | null;
+          status: "pending" | "won" | "lost" | "void" | "refunded" | null;
           match: string | null;
           date: string | null;
-          deposit: number | string;
-          odd: number | string;
+          deposit: number | string | null;
+          odd: number | string | null;
         },
         {
           id?: number | string;
           created_at?: string | null;
           id_user: number;
           owner?: string | null;
-          status?: "pending" | "won" | "lost" | null;
+          status?: "pending" | "won" | "lost" | "void" | "refunded" | null;
           match?: string | null;
           date?: string | null;
-          deposit: number | string;
-          odd: number | string;
+          deposit?: number | string | null;
+          odd?: number | string | null;
         }
       >;
       profiles: Table<

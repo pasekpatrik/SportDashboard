@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/contexts/AuthContext";
-import { addMyBet, getMyBets, updateMyBetStatus } from "@/services/bets";
+import { addMyBet, deleteMyBet, getMyBets, updateMyBetStatus } from "@/services/bets";
 import type { Bet } from "@/types";
-import { BarChart3, Bot, Plus, Target, Trophy, Wallet } from "lucide-react";
+import { BarChart3, Plus, Target, Trash2, Trophy } from "lucide-react";
 
 const formatNumber = (value: number, maximumFractionDigits = 2) =>
   new Intl.NumberFormat("cs-CZ", { maximumFractionDigits }).format(value);
@@ -24,8 +24,6 @@ export function Home() {
   const [draft, setDraft] = useState({
     date: new Date().toISOString().slice(0, 10),
     match: "",
-    stake: "",
-    odds: "",
   });
 
   useEffect(() => {
@@ -46,17 +44,16 @@ export function Home() {
   }, [auth.loading, auth.user]);
 
   const summary = useMemo(() => {
-    const settled = bets.filter(bet => bet.status !== "pending");
+    const settled = bets.filter(bet => ["won", "lost"].includes(bet.status));
     const won = settled.filter(bet => bet.status === "won");
-    const stake = bets.reduce((sum, bet) => sum + bet.stake, 0);
-    const profit = settled.reduce(
-      (sum, bet) => sum + (bet.status === "won" ? bet.stake * (bet.odds - 1) : -bet.stake),
-      0,
-    );
     const winRate = settled.length ? (won.length / settled.length) * 100 : 0;
-    const yieldPercent = stake ? (profit / stake) * 100 : 0;
+    let streak = 0;
+    for (const bet of bets) {
+      if (bet.status === "won") streak++;
+      else if (bet.status === "lost") break;
+    }
 
-    return { stake, profit, winRate, yieldPercent, total: bets.length, won: won.length };
+    return { winRate, total: bets.length, won: won.length, streak };
   }, [bets]);
 
   const addBet = async (event: SyntheticEvent<HTMLFormElement>) => {
@@ -68,9 +65,7 @@ export function Home() {
       return;
     }
 
-    const stake = Number(draft.stake);
-    const odds = Number(draft.odds);
-    if (!draft.match || !stake || !odds) return;
+    if (!draft.match) return;
 
     try {
       const saved = await addMyBet({
@@ -78,12 +73,10 @@ export function Home() {
         owner: "",
         date: draft.date,
         match: draft.match,
-        stake,
-        odds,
         status: "pending",
       });
       setBets(current => [saved, ...current]);
-      setDraft({ date: new Date().toISOString().slice(0, 10), match: "", stake: "", odds: "" });
+      setDraft({ date: new Date().toISOString().slice(0, 10), match: "" });
       setShowForm(false);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Sázku se nepodařilo uložit.");
@@ -100,6 +93,18 @@ export function Home() {
     } catch (error) {
       setBets(previous);
       setSaveError(error instanceof Error ? error.message : "Výsledek se nepodařilo uložit.");
+    }
+  };
+
+  const deleteBet = async (id: string) => {
+    setSaveError("");
+    const previous = bets;
+    setBets(current => current.filter(bet => bet.id !== id));
+    try {
+      await deleteMyBet(id);
+    } catch (error) {
+      setBets(previous);
+      setSaveError(error instanceof Error ? error.message : "Tip se nepodařilo smazat.");
     }
   };
 
@@ -135,7 +140,7 @@ export function Home() {
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Nová sázka lets go</CardTitle>
+            <CardTitle className="text-lg">Nový tip</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={addBet} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -151,24 +156,6 @@ export function Home() {
                 placeholder="Zápas"
                 className="h-10 rounded-md border border-input bg-background px-3 text-sm lg:col-span-2"
               />
-              <input
-                value={draft.stake}
-                onChange={event => setDraft({ ...draft, stake: event.target.value })}
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="Vklad"
-                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-              />
-              <input
-                value={draft.odds}
-                onChange={event => setDraft({ ...draft, odds: event.target.value })}
-                type="number"
-                min="1"
-                step="0.01"
-                placeholder="Kurz"
-                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-              />
               <button
                 type="submit"
                 className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground sm:col-span-2 lg:col-span-6"
@@ -182,32 +169,17 @@ export function Home() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {[
-          { label: "Vsazený obnos", value: `${formatNumber(summary.stake)} Kč`, icon: Wallet },
           { label: "Úspěšnost", value: `${formatNumber(summary.winRate)} %`, icon: Target },
           { label: "Počet sázek", value: summary.total.toString(), icon: BarChart3 },
           { label: "Výhry", value: summary.won.toString(), icon: Trophy },
-          {
-            label: "Čistý profit",
-            value: `${summary.profit >= 0 ? "+" : ""}${formatNumber(summary.profit)} Kč`,
-            icon: Bot,
-            profit: true,
-          },
+          { label: "Aktuální streak výher", value: summary.streak.toString(), icon: Target },
         ].map(item => (
           <Card key={item.label}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <item.icon className="h-4 w-4 text-muted-foreground" />
-                {item.profit && (
-                  <span className={`text-xs ${summary.profit >= 0 ? "text-green-400" : "text-red-400"}`}>
-                    {formatNumber(summary.yieldPercent)} % yield
-                  </span>
-                )}
               </div>
-              <div
-                className={`mt-3 text-xl font-bold ${item.profit ? (summary.profit >= 0 ? "text-green-400" : "text-red-400") : ""}`}
-              >
-                {item.value}
-              </div>
+              <div className="mt-3 text-xl font-bold">{item.value}</div>
               <div className="mt-1 text-xs text-muted-foreground">{item.label}</div>
             </CardContent>
           </Card>
@@ -237,16 +209,12 @@ export function Home() {
                     <TableHead>Osoba</TableHead>
                     <TableHead>Datum</TableHead>
                     <TableHead>Zápas</TableHead>
-                    <TableHead className="text-right">Vklad</TableHead>
-                    <TableHead className="text-right">Kurz</TableHead>
-                    <TableHead className="text-right">Čistá částka</TableHead>
                     <TableHead className="text-right">Výsledek</TableHead>
+                    <TableHead className="text-right">Akce</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {bets.map(bet => {
-                    const net =
-                      bet.status === "pending" ? 0 : bet.status === "won" ? bet.stake * (bet.odds - 1) : -bet.stake;
                     return (
                       <TableRow key={bet.id}>
                         <TableCell>
@@ -254,14 +222,6 @@ export function Home() {
                         </TableCell>
                         <TableCell className="text-xs">{bet.date || "—"}</TableCell>
                         <TableCell className="max-w-52 truncate text-sm">{bet.match || "—"}</TableCell>
-                        <TableCell className="text-right">{formatNumber(bet.stake)} Kč</TableCell>
-                        <TableCell className="text-right">{formatNumber(bet.odds)}</TableCell>
-                        <TableCell
-                          className={`text-right font-medium ${net > 0 ? "text-green-400" : net < 0 ? "text-red-400" : ""}`}
-                        >
-                          {net > 0 ? "+" : ""}
-                          {formatNumber(net)} Kč
-                        </TableCell>
                         <TableCell className="text-right">
                           <select
                             value={bet.status}
@@ -271,7 +231,19 @@ export function Home() {
                             <option value="pending">Čeká</option>
                             <option value="won">Výhra</option>
                             <option value="lost">Prohra</option>
+                            <option value="void">Zrušeno</option>
+                            <option value="refunded">Vráceno</option>
                           </select>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <button
+                            type="button"
+                            onClick={() => deleteBet(bet.id)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            aria-label="Smazat tip"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </TableCell>
                       </TableRow>
                     );
