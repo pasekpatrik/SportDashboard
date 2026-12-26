@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Footer as SportDashboardFooter } from "@/components/layout/Footer";
-import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { RainbowKitProvider, darkTheme, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,7 +18,6 @@ const ScaffoldEthApp = ({ children }: { children: React.ReactNode }) => {
     <>
       <div className={`flex flex-col min-h-screen `}>
         <Header />
-        <Navbar />
         <main className="relative flex flex-col flex-1 container mx-auto w-full px-4 py-8">{children}</main>
         <SportDashboardFooter />
       </div>

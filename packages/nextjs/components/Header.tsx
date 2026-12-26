@@ -1,102 +1,142 @@
 "use client";
 
-import React, { useRef } from "react";
-import Image from "next/image";
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { Activity, Menu, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { hardhat } from "viem/chains";
-import { Bars3Icon, BugAntIcon } from "@heroicons/react/24/outline";
 import { FaucetButton, RainbowKitCustomConnectButton } from "~~/components/scaffold-eth";
-import { useOutsideClick, useTargetNetwork } from "~~/hooks/scaffold-eth";
+import { useTargetNetwork } from "~~/hooks/scaffold-eth";
 
-type HeaderMenuLink = {
-  label: string;
-  href: string;
-  icon?: React.ReactNode;
-};
-
-const menuLinks: HeaderMenuLink[] = [
-  {
-    label: "Home",
-    href: "/",
-  },
-  {
-    label: "Debug Contracts",
-    href: "/debug",
-    icon: <BugAntIcon className="h-4 w-4" />,
-  },
+const menuLinks = [
+  { label: "Přehled", href: "/" },
+  { label: "Tipy", href: "/tipy" },
 ];
 
-export const HeaderMenuLinks = () => {
-  const pathname = usePathname();
-
-  return (
-    <>
-      {menuLinks.map(({ label, href, icon }) => {
-        const isActive = pathname === href;
-        return (
-          <li key={href} className="h-full">
-            <Link
-              href={href}
-              className={`${
-                isActive ? "bg-base-300" : ""
-              } hover:bg-base-300 focus:!bg-base-300 h-full px-4 text-sm gap-2 flex items-center whitespace-nowrap`}
-            >
-              {icon}
-              <span>{label}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </>
-  );
-};
-
-/**
- * Site header
- */
 export const Header = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
   const { targetNetwork } = useTargetNetwork();
   const isLocalNetwork = targetNetwork.id === hardhat.id;
 
-  const burgerMenuRef = useRef<HTMLDetailsElement>(null);
-  useOutsideClick(burgerMenuRef, () => {
-    burgerMenuRef.current?.removeAttribute("open");
-  });
+  const signOut = async () => {
+    try {
+      await auth.signOut();
+      setIsOpen(false);
+      router.push("/");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Odhlášení se nepodařilo.");
+    }
+  };
+
+  const navigation = (mobile = false) =>
+    menuLinks.map(({ label, href }) => {
+      const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+      return (
+        <Link
+          key={href}
+          href={href}
+          onClick={() => mobile && setIsOpen(false)}
+          aria-current={active ? "page" : undefined}
+          className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          {label}
+        </Link>
+      );
+    });
 
   return (
-    <div className="sticky lg:static top-0 navbar bg-base-100 min-h-16 shrink-0 justify-between z-20 border-b-2 border-base-300 p-0 sm:px-2">
-      <div className="navbar-start w-auto self-stretch">
-        <details className="dropdown" ref={burgerMenuRef}>
-          <summary className="ml-1 btn btn-ghost lg:hidden hover:bg-transparent" aria-label="Menu">
-            <Bars3Icon className="h-1/2" />
-          </summary>
-          <ul
-            className="menu menu-compact dropdown-content mt-3 p-2 shadow-lg bg-base-100 w-52"
-            onClick={() => {
-              burgerMenuRef.current?.removeAttribute("open");
-            }}
-          >
-            <HeaderMenuLinks />
-          </ul>
-        </details>
-        <Link href="/" className="hidden lg:flex items-center gap-2 ml-4 mr-6 shrink-0">
-          <div className="flex relative w-10 h-10">
-            <Image alt="SE2 logo" className="cursor-pointer" fill src="/logo.svg" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold leading-tight">Scaffold-ETH</span>
-            <span className="text-xs">Ethereum dev stack</span>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="SportDashBoard – přehled">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Activity className="h-5 w-5" />
+          </span>
+          <span className="hidden flex-col sm:flex">
+            <span className="text-sm font-bold leading-tight tracking-tight">SportDashBoard</span>
+            <span className="text-xs text-muted-foreground">Sázkový přehled</span>
+          </span>
         </Link>
-        <ul className="hidden lg:flex lg:flex-nowrap h-full m-0 p-0 list-none">
-          <HeaderMenuLinks />
-        </ul>
+
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Hlavní navigace">
+          {navigation()}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 md:flex">
+            {!auth.loading &&
+              (auth.user ? (
+                <>
+                  <span className="max-w-36 truncate text-sm text-muted-foreground">
+                    {auth.user.email ?? "Přihlášený uživatel"}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={signOut}>
+                    Odhlásit
+                  </Button>
+                </>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => router.push("/auth")}>
+                  Přihlásit se
+                </Button>
+              ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <RainbowKitCustomConnectButton />
+            {isLocalNetwork && <FaucetButton />}
+          </div>
+          <button
+            type="button"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
+            aria-label={isOpen ? "Zavřít navigaci" : "Otevřít navigaci"}
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen(open => !open)}
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
-      <div className="navbar-end grow mr-4">
-        <RainbowKitCustomConnectButton />
-        {isLocalNetwork && <FaucetButton />}
-      </div>
-    </div>
+
+      {isOpen && (
+        <div className="border-t border-border bg-background px-4 py-3 lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Mobilní navigace">
+            {navigation(true)}
+            {!auth.loading && (
+              <>
+                <div className="my-2 border-t border-border" />
+                {auth.user ? (
+                  <>
+                    <span className="truncate px-3 py-2 text-sm text-muted-foreground">
+                      {auth.user.email ?? "Přihlášený uživatel"}
+                    </span>
+                    <Button variant="ghost" size="sm" className="justify-start" onClick={signOut}>
+                      Odhlásit
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start"
+                    onClick={() => {
+                      setIsOpen(false);
+                      router.push("/auth");
+                    }}
+                  >
+                    Přihlásit se
+                  </Button>
+                )}
+              </>
+            )}
+          </nav>
+        </div>
+      )}
+    </header>
   );
 };

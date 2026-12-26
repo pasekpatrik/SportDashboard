@@ -3,16 +3,24 @@ import type { Bet } from "@/types";
 
 type BetRow = Database["public"]["Tables"]["bets"]["Row"];
 
-async function getMyUserId(): Promise<number | null> {
+export type BetInput = Pick<Bet, "owner" | "date" | "match" | "deposit" | "odd" | "status">;
+
+async function getCurrentUser() {
   const supabase = getSupabase();
   const {
     data: { user },
-    error: userError,
+    error,
   } = await supabase.auth.getUser();
-  if (userError) throw userError;
-  if (!user) return null;
+  if (error) throw error;
+  return user;
+}
 
-  const { data, error } = await supabase.from("users").select("id").eq("uuid", user.id).maybeSingle();
+async function getMyUserId(authUserId?: string): Promise<number | null> {
+  const supabase = getSupabase();
+  const userId = authUserId ?? (await getCurrentUser())?.id;
+  if (!userId) return null;
+
+  const { data, error } = await supabase.from("users").select("id").eq("uuid", userId).maybeSingle();
 
   if (error) throw error;
   return data?.id ?? null;
@@ -21,10 +29,14 @@ async function getMyUserId(): Promise<number | null> {
 function mapBet(row: BetRow): Bet {
   return {
     id: String(row.id),
-    owner: row.owner ?? "Můj profil",
-    date: row.date ?? "",
-    match: row.match ?? "",
-    status: row.status ?? "pending",
+    createdAt: row.created_at,
+    idUser: row.id_user,
+    owner: row.owner,
+    date: row.date,
+    match: row.match,
+    deposit: row.deposit === null ? null : String(row.deposit),
+    odd: row.odd === null ? null : Number(row.odd),
+    status: row.status,
   };
 }
 
@@ -43,49 +55,16 @@ export async function getMyBets(): Promise<Bet[]> {
   return data.map(mapBet);
 }
 
-export async function getMyProfile(): Promise<{ id: string; display_name: string }> {
+export async function addMyBet(bet: BetInput): Promise<Bet> {
   const supabase = getSupabase();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-  if (userError) throw userError;
+  const user = await getCurrentUser();
   if (!user) throw new Error("Pro práci se sázkami se nejprve přihlaste.");
-
-  const { data, error } = await supabase.from("profiles").select("id,display_name").eq("id", user.id).maybeSingle();
-
-  if (error) throw error;
-
-  const displayName =
-    data?.display_name ??
-    user.user_metadata?.name ??
-    user.user_metadata?.full_name ??
-    user.user_metadata?.user_name ??
-    user.email?.split("@")[0] ??
-    "Hráč";
-
-  if (!data) {
-    const { error: upsertError } = await supabase
-      .from("profiles")
-      .upsert({ id: user.id, display_name: displayName, email: user.email ?? null }, { onConflict: "id" });
-    if (upsertError) throw upsertError;
-  }
-
-  return { id: user.id, display_name: displayName };
-}
-
-export async function addMyBet(bet: Bet): Promise<Bet> {
-  const supabase = getSupabase();
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) throw new Error("Pro práci se sázkami se nejprve přihlaste.");
-
-  const user = sessionData.session.user;
-  const userId = await getMyUserId();
+  const userId = await getMyUserId(user.id);
   if (!userId) {
     throw new Error("Profil nebyl nalezen nebo není dostupný. Zkontrolujte záznam v public.users a jeho RLS pravidla.");
   }
 
-  const owner =
+  const defaultOwner =
     user.user_metadata?.name ??
     user.user_metadata?.full_name ??
     user.user_metadata?.user_name ??
@@ -94,10 +73,8 @@ export async function addMyBet(bet: Bet): Promise<Bet> {
 
   const payload = {
     id_user: userId,
-    owner,
-    status: bet.status,
-    match: bet.match,
-    date: bet.date,
+    ...bet,
+    owner: bet.owner ?? defaultOwner,
   };
 
   const { data, error } = await supabase.from("bets").insert(payload).select("*").single();
@@ -106,11 +83,21 @@ export async function addMyBet(bet: Bet): Promise<Bet> {
   return mapBet(data);
 }
 
-export async function updateMyBetStatus(id: string, status: Bet["status"]): Promise<void> {
+export async function updateMyBet(id: string, bet: BetInput): Promise<Bet> {
   const supabase = getSupabase();
-  const { error } = await supabase.from("bets").update({ status }).eq("id", id);
+  const userId = await getMyUserId();
+  if (!userId) throw new Error("Profil nebyl nalezen nebo není dostupný.");
+
+  const { data, error } = await supabase
+    .from("bets")
+    .update(bet)
+    .eq("id", id)
+    .eq("id_user", userId)
+    .select("*")
+    .single();
 
   if (error) throw error;
+  return mapBet(data);
 }
 
 export async function deleteMyBet(id: string): Promise<void> {

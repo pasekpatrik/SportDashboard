@@ -50,8 +50,12 @@ export interface StandingsRow {
 
 export interface Bet {
   id: string;
-  owner: string;
-  date: string;
-  match: string;
-  status: "won" | "lost" | "pending" | "void" | "refunded";
+  createdAt: string | null;
+  idUser: number;
+  owner: string | null;
+  date: string | null;
+  match: string | null;
+  deposit: string | null;
+  odd: number | null;
+  status: string;
 }

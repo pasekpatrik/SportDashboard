@@ -10,14 +10,17 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export type Database = {
   public: {
     Tables: {
-      users: Table<{ id: number; uuid: string }, { id?: number; uuid: string }>;
+      users: Table<
+        { id: number; created_at: string; email: string; uuid: string | null },
+        { id?: number; created_at?: string; email: string; uuid?: string | null }
+      >;
       bets: Table<
         {
           id: number | string;
-          created_at: string | null;
+          created_at: string;
           id_user: number;
           owner: string | null;
-          status: "pending" | "won" | "lost" | "void" | "refunded" | null;
+          status: string;
           match: string | null;
           date: string | null;
           deposit: number | string | null;
@@ -25,19 +28,15 @@ export type Database = {
         },
         {
           id?: number | string;
-          created_at?: string | null;
+          created_at?: string;
           id_user: number;
           owner?: string | null;
-          status?: "pending" | "won" | "lost" | "void" | "refunded" | null;
+          status: string;
           match?: string | null;
           date?: string | null;
           deposit?: number | string | null;
           odd?: number | string | null;
         }
-      >;
-      profiles: Table<
-        { id: string; display_name: string | null; email: string | null },
-        { id: string; display_name: string; email?: string | null }
       >;
     };
     Views: Record<string, never>;

@@ -63,5 +63,3 @@ yarn next:build
 ## Nasazení na testnet
 
 Před nasazením nastav Hardhat deployer účet přes Scaffold-ETH keystore (`yarn generate` nebo `yarn account:import`) a přidej vlastní RPC/API klíče do proměnných prostředí. Potom spusť `yarn deploy --network sepolia`. Nikdy nevkládej privátní klíče ani tajné API klíče do zdrojových souborů.
-
-Původní složky `frontend/` a `contracts/` byly po migraci odstraněny. Aktivní aplikace i kontrakty jsou nyní pod `packages/`.
