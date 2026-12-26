@@ -253,6 +253,254 @@ const deployedContracts = {
       deployedOnBlock: 1,
     },
   },
+  11155111: {
+    TipRegistry: {
+      address: "0x16a0ffee1e0cd5dabafd87d8ddca7035ec0a3eca",
+      abi: [
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              indexed: true,
+              internalType: "bytes32",
+              name: "tipHash",
+              type: "bytes32",
+            },
+            {
+              indexed: true,
+              internalType: "address",
+              name: "publisher",
+              type: "address",
+            },
+            {
+              indexed: false,
+              internalType: "string",
+              name: "matchName",
+              type: "string",
+            },
+            {
+              indexed: false,
+              internalType: "string",
+              name: "tip",
+              type: "string",
+            },
+            {
+              indexed: false,
+              internalType: "uint256",
+              name: "probability",
+              type: "uint256",
+            },
+            {
+              indexed: false,
+              internalType: "uint256",
+              name: "oddsBps",
+              type: "uint256",
+            },
+            {
+              indexed: false,
+              internalType: "uint64",
+              name: "matchAt",
+              type: "uint64",
+            },
+          ],
+          name: "TipPublished",
+          type: "event",
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              indexed: true,
+              internalType: "address",
+              name: "publisher",
+              type: "address",
+            },
+            {
+              indexed: false,
+              internalType: "enum TipRegistry.TipResult",
+              name: "result",
+              type: "uint8",
+            },
+          ],
+          name: "TipResultUpdated",
+          type: "event",
+        },
+        {
+          inputs: [
+            {
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+          ],
+          name: "getTip",
+          outputs: [
+            {
+              components: [
+                {
+                  internalType: "bytes32",
+                  name: "tipHash",
+                  type: "bytes32",
+                },
+                {
+                  internalType: "string",
+                  name: "matchName",
+                  type: "string",
+                },
+                {
+                  internalType: "string",
+                  name: "tip",
+                  type: "string",
+                },
+                {
+                  internalType: "uint256",
+                  name: "probability",
+                  type: "uint256",
+                },
+                {
+                  internalType: "uint256",
+                  name: "oddsBps",
+                  type: "uint256",
+                },
+                {
+                  internalType: "uint64",
+                  name: "matchAt",
+                  type: "uint64",
+                },
+                {
+                  internalType: "uint64",
+                  name: "publishedAt",
+                  type: "uint64",
+                },
+                {
+                  internalType: "address",
+                  name: "publisher",
+                  type: "address",
+                },
+                {
+                  internalType: "enum TipRegistry.TipResult",
+                  name: "result",
+                  type: "uint8",
+                },
+              ],
+              internalType: "struct TipRegistry.TipRecord",
+              name: "",
+              type: "tuple",
+            },
+          ],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getTipCount",
+          outputs: [
+            {
+              internalType: "uint256",
+              name: "",
+              type: "uint256",
+            },
+          ],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [
+            {
+              internalType: "uint256",
+              name: "index",
+              type: "uint256",
+            },
+          ],
+          name: "getTipId",
+          outputs: [
+            {
+              internalType: "bytes32",
+              name: "",
+              type: "bytes32",
+            },
+          ],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [
+            {
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              internalType: "bytes32",
+              name: "tipHash",
+              type: "bytes32",
+            },
+            {
+              internalType: "string",
+              name: "matchName",
+              type: "string",
+            },
+            {
+              internalType: "string",
+              name: "tip",
+              type: "string",
+            },
+            {
+              internalType: "uint256",
+              name: "probability",
+              type: "uint256",
+            },
+            {
+              internalType: "uint256",
+              name: "oddsBps",
+              type: "uint256",
+            },
+            {
+              internalType: "uint64",
+              name: "matchAt",
+              type: "uint64",
+            },
+          ],
+          name: "publishTip",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [
+            {
+              internalType: "bytes32",
+              name: "tipId",
+              type: "bytes32",
+            },
+            {
+              internalType: "enum TipRegistry.TipResult",
+              name: "result",
+              type: "uint8",
+            },
+          ],
+          name: "updateTipResult",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+      ],
+      inheritedFunctions: {},
+      deployedOnBlock: 12418758,
+    },
+  },
 } as const;
 
 export default deployedContracts satisfies GenericContractsDeclaration;
